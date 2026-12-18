@@ -21,7 +21,7 @@
         self.textLayer = [CATextLayer layer];
         self.textLayer.fontSize = 11;
         self.textLayer.foregroundColor = [[UIColor whiteColor] CGColor];
-        self.textLayer.alignmentMode = kCTLeftTextAlignment;
+        self.textLayer.alignmentMode = @"left";
         [self.layer addSublayer:self.textLayer];
     }
 }

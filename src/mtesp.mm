@@ -1,6 +1,16 @@
 #import "mtesp.h"
 #import <Metal/Metal.h>
 
+static const char* SRC =
+"#include <metal_stdlib>\n"
+"using namespace metal;\n"
+"struct U { float2 size; };\n"
+"struct V { float4 p [[position]]; };\n"
+"vertex V vout(float2 pos [[attribute(0)]], constant U& u [[buffer(1)]]) {\n"
+"  V o; o.p = float4(pos.x / u.size.x * 2.0 - 1.0, 1.0 - pos.y / u.size.y * 2.0, 0, 1); return o;\n"
+"}\n"
+"fragment float4 fout(V i [[stage_in]]) { return float4(0.2, 1.0, 0.3, 1.0); }\n";
+
 @implementation MetalESP {
     id<MTLDevice> _dev;
     id<MTLRenderPipelineState> _ps;
@@ -11,27 +21,23 @@
     self.layer = [CAMetalLayer layer];
     self.layer.device = _dev;
     self.layer.frame = host.bounds;
-    self.layer.backgroundColor = 0;
     [host.layer insertSublayer:self.layer atIndex:0];
 
-    MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                width:4 height:4 mipmapped:NO];
-    self.layer.drawableSize = CGSizeMake(4, 4);
-    (void)td;
-
     MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
-    vd.attributes[0].offset = 0; vd.attributes[0].format = MTLVertexFormatFloat2;
+    vd.attributes[0].offset = 0;
+    vd.attributes[0].format = MTLVertexFormatFloat2;
     vd.attributes[0].bufferIndex = 0;
     vd.layouts[0].stride = 8;
+
+    NSError* err = nil;
+    id<MTLLibrary> lib = [_dev newLibraryWithSource:@(SRC) options:nil error:&err];
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-    pd.vertexFunction = [_dev newLibraryWithSource:
-        @"vertex float2 p[[position]]; float4 c[[color]];
-         struct V { float4 p [[position]]; float4 c; };
-         V vout(float2 p[[color]]) { V o; o.p=float4(p,0,1); o.c=float4(1); return o; }"
-        options:0 error:nil] ? nil : nil;
-    // 简化：用预编译 fallback，管线失败就只清屏
+    pd.vertexFunction = [lib newFunctionWithName:@"vout"];
+    pd.fragmentFunction = [lib newFunctionWithName:@"fout"];
+    pd.vertexDescriptor = vd;
     pd.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
-    _ps = [_dev newRenderPipelineStateWithDescriptor:pd error:nil];
+    _ps = [_dev newRenderPipelineStateWithDescriptor:pd error:&err];
+    if (err) NSLog(@"DT mtesp: %@", err);
 }
 
 - (void)drawLines:(const float*)v count:(int)n color:(float[4])c {
@@ -46,10 +52,13 @@
     rp.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:rp];
     [enc setRenderPipelineState:_ps];
+    id<MTLBuffer> vb = [_dev newBufferWithBytes:v length:(NSUInteger)n * 8 options:MTLResourceStorageModeShared];
+    [enc setVertexBuffer:vb offset:0 index:0];
+    U u; u.size.x = (float)self.layer.bounds.size.width; u.size.y = (float)self.layer.bounds.size.height;
+    [enc setVertexBytes:&u length:sizeof(U) index:1];
     [enc drawPrimitives:MTLPrimitiveTypeLine vertexStart:0 vertexCount:n];
     [enc endEncoding];
     [cb presentDrawable:dr];
     [cb commit];
 }
-
 @end

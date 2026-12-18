@@ -13,11 +13,13 @@ static const char* SRC =
 
 @implementation MetalESP {
     id<MTLDevice> _dev;
+    id<MTLCommandQueue> _q;
     id<MTLRenderPipelineState> _ps;
 }
 
 - (void)attachTo:(UIView*)host {
     _dev = MTLCreateSystemDefaultDevice();
+    _q = [_dev newCommandQueue];
     self.layer = [CAMetalLayer layer];
     self.layer.device = _dev;
     self.layer.frame = host.bounds;
@@ -44,7 +46,7 @@ static const char* SRC =
     if (!_ps || n <= 0) return;
     id<CAMetalDrawable> dr = [self.layer nextDrawable];
     if (!dr) return;
-    id<MTLCommandBuffer> cb = [_dev commandBuffer];
+    id<MTLCommandBuffer> cb = [_q commandBuffer];
     MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
     rp.colorAttachments[0].texture = dr.texture;
     rp.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -54,8 +56,8 @@ static const char* SRC =
     [enc setRenderPipelineState:_ps];
     id<MTLBuffer> vb = [_dev newBufferWithBytes:v length:(NSUInteger)n * 8 options:MTLResourceStorageModeShared];
     [enc setVertexBuffer:vb offset:0 index:0];
-    U u; u.size.x = (float)self.layer.bounds.size.width; u.size.y = (float)self.layer.bounds.size.height;
-    [enc setVertexBytes:&u length:sizeof(U) index:1];
+    struct { float x, y; } u; u.x = (float)self.layer.bounds.size.width; u.y = (float)self.layer.bounds.size.height;
+    [enc setVertexBytes:&u length:sizeof(u) index:1];
     [enc drawPrimitives:MTLPrimitiveTypeLine vertexStart:0 vertexCount:n];
     [enc endEncoding];
     [cb presentDrawable:dr];

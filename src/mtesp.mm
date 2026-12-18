@@ -11,6 +11,11 @@ static const char* SRC =
 "}\n"
 "fragment float4 fout(V i [[stage_in]]) { return float4(0.2, 1.0, 0.3, 1.0); }\n";
 
+@protocol VE <NSObject>
+- (void)setVertexBuffer:(id)b offset:(NSUInteger)o index:(NSUInteger)i;
+- (void)setVertexBytes:(const void*)b length:(NSUInteger)l index:(NSUInteger)i;
+@end
+
 @implementation MetalESP {
     id<MTLDevice> _dev;
     id<MTLCommandQueue> _q;
@@ -55,9 +60,9 @@ static const char* SRC =
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:rp];
     [enc setRenderPipelineState:_ps];
     id<MTLBuffer> vb = [_dev newBufferWithBytes:v length:(NSUInteger)n * 8 options:MTLResourceStorageModeShared];
-    [(id)enc setVertexBuffer:vb offset:0 index:0];
+    [(id<VE>)enc setVertexBuffer:vb offset:0 index:0];
     struct { float x, y; } u; u.x = (float)self.layer.bounds.size.width; u.y = (float)self.layer.bounds.size.height;
-    [(id)enc setVertexBytes:&u length:sizeof(u) index:1];
+    [(id<VE>)enc setVertexBytes:&u length:sizeof(u) index:1];
     [enc drawPrimitives:MTLPrimitiveTypeLine vertexStart:0 vertexCount:n];
     [enc endEncoding];
     [cb presentDrawable:dr];

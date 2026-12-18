@@ -2,6 +2,7 @@
 #include <cstdint>
 
 struct FVector { float x, y, z; };
+struct FVector2D { float x, y; };
 struct FRotator { float pitch, yaw, roll; };
 
 template <class T>

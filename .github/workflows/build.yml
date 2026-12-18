@@ -5,6 +5,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: xcode15
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app
       - name: build dylib
         run: sh build.sh
       - uses: actions/upload-artifact@v4

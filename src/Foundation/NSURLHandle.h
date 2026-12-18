@@ -1,1 +1,3 @@
-// stub for SDK header gap
+#import <Foundation/NSObject.h>
+@interface NSURLHandle : NSObject
+@end

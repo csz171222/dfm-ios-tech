@@ -1,0 +1,13 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build dylib
+        run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeltaTech
+          path: DeltaTech.dylib

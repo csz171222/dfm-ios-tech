@@ -55,9 +55,9 @@ static const char* SRC =
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:rp];
     [enc setRenderPipelineState:_ps];
     id<MTLBuffer> vb = [_dev newBufferWithBytes:v length:(NSUInteger)n * 8 options:MTLResourceStorageModeShared];
-    [enc setVertexBuffer:vb offset:0 index:0];
+    [(id)enc setVertexBuffer:vb offset:0 index:0];
     struct { float x, y; } u; u.x = (float)self.layer.bounds.size.width; u.y = (float)self.layer.bounds.size.height;
-    [enc setVertexBytes:&u length:sizeof(u) index:1];
+    [(id)enc setVertexBytes:&u length:sizeof(u) index:1];
     [enc drawPrimitives:MTLPrimitiveTypeLine vertexStart:0 vertexCount:n];
     [enc endEncoding];
     [cb presentDrawable:dr];

@@ -12,6 +12,12 @@
 #include <string>
 #include <random>
 
+// ObjC 桥：给 CADisplayLink / 手势当 target
+@interface Bridge : NSObject
+- (void)tick:(CADisplayLink*)l;
+- (void)dbl:(UITapGestureRecognizer*)g;
+@end
+
 // ===== 全局状态 =====
 static UWorld*        g_world = nullptr;
 static APlayerController* g_pc = nullptr;
@@ -221,11 +227,6 @@ __attribute__((constructor)) static void start() {
         [g_overlay addGestureRecognizer:dbl];
     });
 }
-// ObjC 桥：给 CADisplayLink / 手势当 target
-@interface Bridge : NSObject
-- (void)tick:(CADisplayLink*)l;
-- (void)dbl:(UITapGestureRecognizer*)g;
-@end
 @implementation Bridge
 - (void)tick:(CADisplayLink*)l { (void)l; tick(); }
 - (void)dbl:(UITapGestureRecognizer*)g { (void)g; toggleMenu(); }
